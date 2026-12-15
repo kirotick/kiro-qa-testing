@@ -22,6 +22,12 @@ export const PAGES = [
   { name: 'Downloads', path: '/downloads.html', title: /device|download/i },
   { name: 'Contact', path: '/contact.html', title: /contact/i },
   { name: 'Log in (old page)', path: '/login.html', title: /sign in/i }, // name kept so screenshot file names stay stable
+  { name: 'Restaurant', path: '/restaurant.html', title: /restaurant/i },
+  { name: 'Cafe', path: '/cafe.html', title: /café|cafe/i },
+  { name: 'Bar', path: '/bar.html', title: /bar/i },
+  { name: 'Bakery', path: '/bakery.html', title: /bakery/i },
+  { name: 'Cloud kitchen', path: '/cloud-kitchen.html', title: /cloud kitchen/i },
+  { name: 'Quick service', path: '/quick-service.html', title: /quick service/i },
   { name: 'POS app', path: '/app/', title: /KIRO POS/ },
   { name: 'KIRO LUX shop', path: '/lux/', title: /KIRO LUX/ },
 ] as const;
