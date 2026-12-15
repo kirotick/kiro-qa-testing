@@ -45,9 +45,10 @@ test('main navigation reaches every website page, back and forward work', async 
   await expect(page).toHaveURL(/\/$/);
   await page.goForward();
   await expect(page).toHaveURL(/contact/);
-  // KIRO LUX opens in a new tab (target=_blank in the design).
+  // KIRO LUX opens in a new tab (target=_blank). Owner removed it from the header on 15 Dec 2026; it stays in the footer.
   await open(page, '/');
-  const [tab] = await Promise.all([page.context().waitForEvent('page'), link('KIRO LUX').click()]);
+  const lux = page.locator('footer a').filter({ hasText: /^KIRO LUX$/ }).first();
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), lux.click()]);
   await expect(tab).toHaveURL(/\/lux\/$/);
 });
 
