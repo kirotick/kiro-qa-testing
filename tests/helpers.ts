@@ -5,7 +5,7 @@ import path from 'node:path';
 // Which POS app is being tested: v1.x (one setup page) or v2.x (welcome, owner account and PIN, sign-in after a reload).
 // Read from the kiro-pos checkout next to this repository (same place scripts/serve.mjs serves /app/ from).
 const POS_DIR = process.env.KIRO_POS_APP || path.join(process.env.KIRO_WORKSPACE ? path.resolve(process.env.KIRO_WORKSPACE) : path.resolve(__dirname, '../..'), 'kiro-pos/app');
-export const POS_V2 = (() => { try { return fs.readFileSync(path.join(POS_DIR, 'index.html'), 'utf8').includes('window.__kiro'); } catch { return false; } })();
+export const POS_V2 = (() => { try { return fs.readFileSync(path.join(POS_DIR, 'index.html'), 'utf8').includes('data-act="welcomeNew"'); } catch { return false; } })();
 export const POS_PIN = '2580';
 
 // Every screen that is published. Add new pages here and every suite (screens, responsive, a11y,
