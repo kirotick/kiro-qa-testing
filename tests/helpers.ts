@@ -23,6 +23,12 @@ export const PAGES = [
   { name: 'Contact', path: '/contact.html', title: /contact/i },
   { name: 'Log in (old page)', path: '/login.html', title: /sign in/i }, // name kept so screenshot file names stay stable
   { name: 'Restaurant', path: '/restaurant.html', title: /restaurant/i },
+  { name: 'India', path: '/india.html', title: /India/i },
+  { name: 'UAE', path: '/uae.html', title: /United Arab Emirates/i },
+  { name: 'UK', path: '/uk.html', title: /United Kingdom/i },
+  { name: 'USA', path: '/usa.html', title: /United States/i },
+  { name: 'Canada', path: '/canada.html', title: /Canada/i },
+  { name: 'Australia', path: '/australia.html', title: /Australia/i },
   { name: 'Cafe', path: '/cafe.html', title: /café|cafe/i },
   { name: 'Bar', path: '/bar.html', title: /bar/i },
   { name: 'Bakery', path: '/bakery.html', title: /bakery/i },
