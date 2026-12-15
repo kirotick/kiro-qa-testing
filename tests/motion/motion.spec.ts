@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, PAGES } from '../helpers';
+import { open, PAGES, POS_V2, setupPos } from '../helpers';
 
 // Motion tests run the real animations (normal motion) and, separately, with the visitor's
 // "reduce motion" setting on. Measurements are saved to artifacts/motion-metrics.json for the report.
@@ -134,6 +134,23 @@ test.describe('normal motion', () => {
 
   test('POS app: sheets open usable mid-animation, toasts appear and go away', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    if (POS_V2) {
+      await setupPos(page, 'QA Motion Cafe');
+      await page.locator('[data-act="nav"][data-arg="more"]:visible').first().click();
+      await page.locator('details.sg[data-sg="help"] > summary').click();
+      await page.locator('[data-act="aboutKiro"]:visible').first().click({ timeout: 2000 });
+      const toast2 = page.locator('#toast').filter({ hasText: 'KIRO' });
+      await expect(toast2).toBeVisible();
+      const t1 = Date.now();
+      await expect(toast2).toBeHidden({ timeout: 10_000 });
+      record('pos-toast', { visibleForMs: Date.now() - t1 });
+      await page.locator('[data-act="newBill"]:visible').first().click();
+      await page.locator('[data-act="addItem"][data-arg="i-water-bottle"]').first().click();
+      await page.locator('[data-act="billSheet"]:visible').first().click();
+      await page.locator('.sheet [data-act="lineNote"]').first().click({ timeout: 2000 }); // clicked while the sheet animates in
+      await expect(page.locator('.sheet')).toContainText('Note for Water Bottle');
+      return;
+    }
     await page.goto('/app/');
     await page.getByLabel('Business name').fill('QA Motion Cafe');
     await page.getByRole('button', { name: 'Start billing' }).click();

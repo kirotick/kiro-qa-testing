@@ -1,4 +1,12 @@
 import { Page, expect, ConsoleMessage, Request } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Which POS app is being tested: v1.x (one setup page) or v2.x (welcome, owner account and PIN, sign-in after a reload).
+// Read from the kiro-pos checkout next to this repository (same place scripts/serve.mjs serves /app/ from).
+const POS_DIR = process.env.KIRO_POS_APP || path.join(process.env.KIRO_WORKSPACE ? path.resolve(process.env.KIRO_WORKSPACE) : path.resolve(__dirname, '../..'), 'kiro-pos/app');
+export const POS_V2 = (() => { try { return fs.readFileSync(path.join(POS_DIR, 'index.html'), 'utf8').includes('window.__kiro'); } catch { return false; } })();
+export const POS_PIN = '2580';
 
 // Every screen that is published. Add new pages here and every suite (screens, responsive, a11y,
 // visual, performance) picks them up.
@@ -60,12 +68,33 @@ export async function open(page: Page, path: string) {
 
 /** Fresh POS app with an owner set up and the sample menu. Data lives in this browser context only. */
 export async function setupPos(page: Page, name = 'QA Test Cafe') {
+  if (POS_V2) {
+    await page.goto('/app/');
+    await page.locator('[data-act="welcomeNew"]').click();
+    await page.getByLabel('Business name').fill(name);
+    await page.getByLabel('Your name').fill('QA Owner');
+    await page.getByLabel('Owner PIN', { exact: true }).fill(POS_PIN);
+    await page.getByLabel('Type the PIN again').fill(POS_PIN);
+    const s2 = page.getByLabel(/sample menu/i);
+    if (!(await s2.isChecked())) await s2.check();
+    await page.getByRole('button', { name: 'Start billing' }).click();
+    await expect(page.getByText('Today’s sales').first()).toBeVisible();
+    return;
+  }
   await page.goto('/app/');
   await page.getByLabel('Business name').fill(name);
   const sample = page.getByLabel(/sample menu/i);
   if (!(await sample.isChecked())) await sample.check();
   await page.getByRole('button', { name: 'Start billing' }).click();
   await expect(page.getByText('Today’s sales')).toBeVisible();
+}
+
+/** v2: after a reload the owner signs in again with their own PIN. */
+export async function signInPos(page: Page) {
+  await page.getByRole('button', { name: 'QA Owner' }).first().click();
+  await page.locator('#sp-pin').fill(POS_PIN);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Today’s sales').first()).toBeVisible();
 }
 
 export const rupees = (s: string) => Number(s.replace(/[^\d.]/g, ''));
