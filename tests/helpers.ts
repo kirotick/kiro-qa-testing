@@ -21,7 +21,7 @@ export const PAGES = [
   { name: 'Blog', path: '/blog.html', title: /blog/i },
   { name: 'Downloads', path: '/downloads.html', title: /device|download/i },
   { name: 'Contact', path: '/contact.html', title: /contact/i },
-  { name: 'Log in (old page)', path: '/login.html', title: /sign in/i },
+  { name: 'Log in (old page)', path: '/login.html', title: /sign in/i }, // name kept so screenshot file names stay stable
   { name: 'POS app', path: '/app/', title: /KIRO POS/ },
   { name: 'KIRO LUX shop', path: '/lux/', title: /KIRO LUX/ },
 ] as const;

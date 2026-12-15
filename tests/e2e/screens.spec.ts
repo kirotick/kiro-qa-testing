@@ -102,8 +102,13 @@ test('website forms and filters: contact validation, blog filter, FAQ, login tab
   await faq.nth(2).click();
   await expect(faq.nth(2)).toHaveAttribute('aria-expanded', 'false');
 
-  // Old login page: mobile/email tabs swap the input.
+  // Sign-in page: the tabs swap the explanation (v3), or the input (older page).
   await open(page, '/login.html');
   await page.getByRole('tab', { name: /Email/ }).click().catch(async () => page.getByText('Email address', { exact: true }).click());
-  await expect(page.locator('input[type=email]')).toBeVisible();
+  if (await page.locator('#p-email').count()) {
+    await expect(page.locator('#p-email')).toBeVisible();
+    await expect(page.locator('#p-pin')).toBeHidden();
+  } else {
+    await expect(page.locator('input[type=email]')).toBeVisible();
+  }
 });
