@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PAGES, open } from '../helpers';
+import { PAGES, open, POS_V2, setupPos } from '../helpers';
 
 // Page-load performance of every screen, measured in the browser. Results go to artifacts/perf.json.
 // Budgets are for the local test server (no network latency); the live site adds Netlify/CDN time.
@@ -35,24 +35,30 @@ for (const p of PAGES) {
 
 test('POS app stays fast with 60 bills in a day', async ({ page }) => {
   test.setTimeout(240_000);
-  await page.goto('/app/');
-  await page.getByLabel('Business name').fill('QA Load Cafe');
-  await page.getByLabel(/sample menu/i).check();
-  await page.getByRole('button', { name: 'Start billing' }).click();
+  // v2 (Dec 2026): welcome screen, owner PIN, bigger sample menu, takeaway chosen per bill, "KOT & Collect".
+  const ids = POS_V2 ? ['i-veg-biryani', 'i-egg-biryani', 'i-paneer-biryani', 'i-veg-pulao', 'i-chicken-pulao'] : ['i-idli', 'i-vada', 'i-pongal', 'i-poori', 'i-upma'];
+  if (POS_V2) await setupPos(page, 'QA Load Cafe');
+  else {
+    await page.goto('/app/');
+    await page.getByLabel('Business name').fill('QA Load Cafe');
+    await page.getByLabel(/sample menu/i).check();
+    await page.getByRole('button', { name: 'Start billing' }).click();
+  }
   const times: number[] = [];
   for (let i = 0; i < 60; i++) {
     const t0 = Date.now();
     await page.locator('[data-act="newBill"]:visible').first().click();
-    const ids = ['i-idli', 'i-vada', 'i-pongal', 'i-poori', 'i-upma'];
+    if (POS_V2) await page.locator('[data-act="orderType"][data-arg="takeaway"]').click();
     await page.locator(`[data-act="addItem"][data-arg="${ids[i % ids.length]}"]:visible`).first().click();
-    await page.locator('[data-act="toCollect"]').click();
+    await page.locator(POS_V2 ? '[data-act="kotCollect"]:visible' : '[data-act="toCollect"]').first().click();
     await page.locator('[data-act="payMethod"][data-arg="cash"]').click();
     await page.locator('[data-act="cashQuick"]').first().click();
     await page.locator('[data-act="payCash"]').click();
     await page.locator('[data-act="nav"][data-arg="home"]:visible').first().click();
     times.push(Date.now() - t0);
   }
-  await expect(page.getByText(/^60 bills$/).first()).toBeVisible();
+  if (POS_V2) expect(await page.evaluate(() => (window as any).__kiro.S.orders.filter((o: any) => o.status === 'paid').length)).toBe(60);
+  else await expect(page.getByText(/^60 bills$/).first()).toBeVisible();
   const sorted = [...times].sort((a, b) => a - b);
   const r = { bills: 60, avgMs: Math.round(times.reduce((a, b) => a + b) / times.length), medianMs: sorted[30], p95Ms: sorted[56], maxMs: sorted[59],
     note: 'full bill cycle through the UI incl. Playwright overhead: new bill, add item, collect, cash, home' };
