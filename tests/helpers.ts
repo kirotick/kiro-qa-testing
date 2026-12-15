@@ -7,6 +7,9 @@ import path from 'node:path';
 const POS_DIR = process.env.KIRO_POS_APP || path.join(process.env.KIRO_WORKSPACE ? path.resolve(process.env.KIRO_WORKSPACE) : path.resolve(__dirname, '../..'), 'kiro-pos/app');
 export const POS_V2 = (() => { try { return fs.readFileSync(path.join(POS_DIR, 'index.html'), 'utf8').includes('data-act="welcomeNew"'); } catch { return false; } })();
 export const POS_PIN = '2580';
+// Which home page is served: v3 (Dec 2026: slide picker and billing machine, [data-hero]) or the older design.
+const SITE_DIR = process.env.KIRO_SITE || path.join(process.env.KIRO_WORKSPACE ? path.resolve(process.env.KIRO_WORKSPACE) : path.resolve(__dirname, '../..'), 'kiro-web/web/site');
+export const HOME_V3 = (() => { try { return fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8').includes('data-hero'); } catch { return false; } })();
 
 // Every screen that is published. Add new pages here and every suite (screens, responsive, a11y,
 // visual, performance) picks them up.
