@@ -10,6 +10,10 @@ on:
         description: "Only screens whose test name matches this (e.g. POS app). Empty = all screens."
         required: false
         default: ""
+      web_ref:
+        description: "kiro-web branch to photograph (e.g. a pull request's branch). Empty = main."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -21,7 +25,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: { path: ws/kiro-qa-testing }
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with: { repository: kirotick/kiro-web, path: ws/kiro-web }
+        with: { repository: kirotick/kiro-web, path: ws/kiro-web, ref: '${{ inputs.web_ref }}' }
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: { repository: kirotick/kiro-pos, path: ws/kiro-pos }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
