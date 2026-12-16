@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, PAGES, POS_V2, setupPos } from '../helpers';
+import { open, PAGES, POS_V2, HOME_V3, setupPos } from '../helpers';
 
 // Motion tests run the real animations (normal motion) and, separately, with the visitor's
 // "reduce motion" setting on. Measurements are saved to artifacts/motion-metrics.json for the report.
@@ -26,6 +26,7 @@ test.describe('normal motion', () => {
   test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'no-preference' }); });
 
   test('hero cards: same size, bob up and down together, never touch text or each other', async ({ page }) => {
+    test.skip(HOME_V3, 'the v3 home page has no photo cards');
     await open(page, '/');
     await page.waitForTimeout(500);
     const s0 = await cardState(page);
@@ -65,6 +66,7 @@ test.describe('normal motion', () => {
   });
 
   test('hero photos cross-fade to new pictures while moving', async ({ page }) => {
+    test.skip(HOME_V3, 'the v3 home page has no photo cards');
     await open(page, '/');
     const before = await page.$$eval('#kiro-hero-cards img', (i) => i.map((x) => (x as HTMLImageElement).src.slice(-40)));
     await page.waitForTimeout(4500);
@@ -108,6 +110,52 @@ test.describe('normal motion', () => {
     expect(await track.evaluate((e) => getComputedStyle(e).transform), 'paused while hovered').toBe(t2);
   });
 
+  test('v3 home: slides turn by themselves, stop on hover and on Pause, keyboard picks a slide', async ({ page }) => {
+    test.skip(!HOME_V3, 'older home page');
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await open(page, '/');
+    const hero = page.locator('[data-hero]');
+    const theme = () => hero.getAttribute('data-theme');
+    expect(await theme()).toBe('bill');
+    await expect.poll(theme, { timeout: 9000 }).toBe('kot');
+    await hero.hover();
+    await page.waitForTimeout(7000);
+    expect(await theme(), 'stays put while the pointer is on it').toBe('kot');
+    await page.locator('[data-hero-pause]').click();
+    await expect(page.locator('[data-hero-pause]')).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(7000);
+    expect(await theme(), 'stays put after Pause').toBe('kot');
+    await page.getByRole('tab', { name: 'Kitchen' }).focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await theme()).toBe('upi');
+    await expect(page.getByRole('tab', { name: 'Payments' })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('End');
+    expect(await theme()).toBe('gst');
+    // The machine's total always matches the printed bill once the count settles.
+    await page.waitForTimeout(1200);
+    const screen = await page.locator('[data-pos-amount]').textContent();
+    const printed = await page.locator('.rc-total span').last().textContent();
+    expect(screen).toBe(printed);
+  });
+
+  test('v3 home: the billing machine never covers the headline, buttons or menu', async ({ page }) => {
+    test.skip(!HOME_V3, 'older home page');
+    for (const [w, h] of [[360, 740], [390, 844], [768, 1024], [1024, 768], [1366, 768], [1920, 1080]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await open(page, '/');
+      const r = await page.evaluate(() => {
+        const R = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        const hit = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const paper = R('.receipt-window'), body = R('.machine-body');
+        const parts = ['.head-bar', '.hero-title', '.hero-sub', '.hero-ctas'].map((s) => [s, R(s)] as const);
+        return { wide: document.documentElement.scrollWidth, hits: parts.filter(([, b]) => hit(paper, b) || hit(body, b)).map(([s]) => s) };
+      });
+      expect(r.hits, `${w}x${h}`).toEqual([]);
+      expect(r.wide, `${w}x${h} no sideways scroll`).toBeLessThanOrEqual(w);
+    }
+  });
+
   test('KIRO LUX offer carousel slides and its dots follow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, '/lux/');
@@ -128,7 +176,7 @@ test.describe('normal motion', () => {
       return fixed ? fixed.id || fixed.className : '';
     });
     expect(cover, 'nothing fixed covers the middle of the page').toBe('');
-    await page.getByRole('link', { name: 'Start free for 14 days' }).click(); // usable while cards animate
+    await page.locator('a:visible').filter({ hasText: HOME_V3 ? /^(Start now|Try free for 3 days)$/ : /^Start free for 14 days$/ }).first().click(); // usable while things animate
     await expect(page).toHaveURL(/\/app\/$/);
   });
 
@@ -176,7 +224,9 @@ test.describe('normal motion', () => {
     }
     record('infinite-animations', report);
     // Gentle decorative loops from the design: hero cards, floating badges, tilted cards, logo marquee.
-    const ALLOWED = [/^khBob on kh-card/, /^kiroFloat on (deco )?float/, /^kiroBob on tilt/, /^kiroMarquee on kiro-marquee/, /^pdot/, /^pslide/];
+    const ALLOWED = [/^hover-float on machine/, /^bob on float/, /^khBob on kh-card/, /^kiroFloat on (deco )?float/, /^kiroBob on tilt/, /^kiroMarquee on kiro-marquee/, /^pdot/, /^pslide/,
+      // Home's receipt printer prints, holds, tears off and prints again (owner request 15 Dec 2026). Still for reduced motion.
+      /^paper-(loop|smooth|four) on paper/, /^led(-smooth|-four)? on printer-led/];
     const unexpected = Object.entries(report).flatMap(([pg, list]) => list.filter((a) => !ALLOWED.some((r) => r.test(a))).map((a) => `${pg}: ${a}`));
     expect(unexpected, 'endless animations that are not on the allow-list').toEqual([]);
   });
@@ -187,6 +237,7 @@ test.describe('reduced motion (visitor turned animations off)', () => {
 
   // Owner's decision (2026-11-05): the Home hero cards always move (bob + photo swap), even with reduced motion.
   test('hero cards still move together and swap photos, same size', async ({ page }) => {
+    test.skip(HOME_V3, 'the v3 home page has no photo cards');
     await open(page, '/');
     const s = await cardState(page);
     expect(s).toHaveLength(4);
@@ -195,6 +246,16 @@ test.describe('reduced motion (visitor turned animations off)', () => {
     const before = await page.$$eval('#kiro-hero-cards img', (i) => i.map((x) => (x as HTMLImageElement).src.slice(-40)));
     await page.waitForTimeout(4500);
     expect(await page.$$eval('#kiro-hero-cards img', (i) => i.map((x) => (x as HTMLImageElement).src.slice(-40))), 'photos swap').not.toEqual(before);
+  });
+
+  test('v3 home: slides do not turn by themselves', async ({ page }) => {
+    test.skip(!HOME_V3, 'older home page');
+    await open(page, '/');
+    await page.waitForTimeout(7500);
+    expect(await page.locator('[data-hero]').getAttribute('data-theme')).toBe('bill');
+    await expect(page.locator('[data-hero-pause]')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('tab', { name: 'GST' }).click();
+    expect(await page.locator('[data-hero]').getAttribute('data-theme'), 'the visitor can still pick a slide').toBe('gst');
   });
 
   test('every page: nothing runs forever, content still reachable', async ({ page }) => {
@@ -216,6 +277,7 @@ test.describe('reduced motion (visitor turned animations off)', () => {
 // stay the same size and never touch the text, at 125%, 100%, 80% and 67% on a 1536x730 laptop.
 for (const zoom of [1.25, 1, 0.8, 0.67]) {
   test(`zoom ${Math.round(zoom * 100)}%: hero cards scale with the heading`, async ({ browser }) => {
+    test.skip(HOME_V3, 'the v3 home page has no photo cards');
     const ctx = await browser.newContext({ viewport: { width: Math.round(1536 / zoom), height: Math.round(730 / zoom) } });
     const page = await ctx.newPage();
     await open(page, '/');

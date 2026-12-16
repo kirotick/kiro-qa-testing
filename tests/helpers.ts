@@ -7,6 +7,9 @@ import path from 'node:path';
 const POS_DIR = process.env.KIRO_POS_APP || path.join(process.env.KIRO_WORKSPACE ? path.resolve(process.env.KIRO_WORKSPACE) : path.resolve(__dirname, '../..'), 'kiro-pos/app');
 export const POS_V2 = (() => { try { return fs.readFileSync(path.join(POS_DIR, 'index.html'), 'utf8').includes('data-act="welcomeNew"'); } catch { return false; } })();
 export const POS_PIN = '2580';
+// Which home page is served: v3 (Dec 2026: slide picker and billing machine, [data-hero]) or the older design.
+const SITE_DIR = process.env.KIRO_SITE || path.join(process.env.KIRO_WORKSPACE ? path.resolve(process.env.KIRO_WORKSPACE) : path.resolve(__dirname, '../..'), 'kiro-web/web/site');
+export const HOME_V3 = (() => { try { return fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8').includes('data-hero'); } catch { return false; } })();
 
 // Every screen that is published. Add new pages here and every suite (screens, responsive, a11y,
 // visual, performance) picks them up.
@@ -18,7 +21,19 @@ export const PAGES = [
   { name: 'Blog', path: '/blog.html', title: /blog/i },
   { name: 'Downloads', path: '/downloads.html', title: /device|download/i },
   { name: 'Contact', path: '/contact.html', title: /contact/i },
-  { name: 'Log in (old page)', path: '/login.html', title: /sign in/i },
+  { name: 'Log in (old page)', path: '/login.html', title: /sign in/i }, // name kept so screenshot file names stay stable
+  { name: 'Restaurant', path: '/restaurant.html', title: /restaurant/i },
+  { name: 'India', path: '/india.html', title: /India/i },
+  { name: 'UAE', path: '/uae.html', title: /United Arab Emirates/i },
+  { name: 'UK', path: '/uk.html', title: /United Kingdom/i },
+  { name: 'USA', path: '/usa.html', title: /United States/i },
+  { name: 'Canada', path: '/canada.html', title: /Canada/i },
+  { name: 'Australia', path: '/australia.html', title: /Australia/i },
+  { name: 'Cafe', path: '/cafe.html', title: /café|cafe/i },
+  { name: 'Bar', path: '/bar.html', title: /bar/i },
+  { name: 'Bakery', path: '/bakery.html', title: /bakery/i },
+  { name: 'Cloud kitchen', path: '/cloud-kitchen.html', title: /cloud kitchen/i },
+  { name: 'Quick service', path: '/quick-service.html', title: /quick service/i },
   { name: 'POS app', path: '/app/', title: /KIRO POS/ },
   { name: 'KIRO LUX shop', path: '/lux/', title: /KIRO LUX/ },
 ] as const;

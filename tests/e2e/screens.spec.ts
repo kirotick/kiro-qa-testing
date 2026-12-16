@@ -45,9 +45,10 @@ test('main navigation reaches every website page, back and forward work', async 
   await expect(page).toHaveURL(/\/$/);
   await page.goForward();
   await expect(page).toHaveURL(/contact/);
-  // KIRO LUX opens in a new tab (target=_blank in the design).
+  // KIRO LUX opens in a new tab (target=_blank). Owner removed it from the header on 15 Dec 2026; it stays in the footer.
   await open(page, '/');
-  const [tab] = await Promise.all([page.context().waitForEvent('page'), link('KIRO LUX').click()]);
+  const lux = page.locator('footer a').filter({ hasText: /^KIRO LUX$/ }).first();
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), lux.click()]);
   await expect(tab).toHaveURL(/\/lux\/$/);
 });
 
@@ -86,11 +87,12 @@ test('website forms and filters: contact validation, blog filter, FAQ, login tab
 
   // Blog: category filter changes the list and marks the pressed button.
   await open(page, '/blog.html');
-  const all = await page.locator('article').count();
+  // Count only the posts on screen: the filter hides the others.
+  const all = await page.locator('article:visible').count();
   const cat = page.getByRole('button', { name: 'GST and bills' });
   await cat.click();
   await expect(cat).toHaveAttribute('aria-pressed', 'true');
-  const filtered = await page.locator('article').count();
+  const filtered = await page.locator('article:visible').count();
   expect(filtered).toBeGreaterThan(0);
   expect(filtered).toBeLessThan(all);
 
@@ -102,8 +104,13 @@ test('website forms and filters: contact validation, blog filter, FAQ, login tab
   await faq.nth(2).click();
   await expect(faq.nth(2)).toHaveAttribute('aria-expanded', 'false');
 
-  // Old login page: mobile/email tabs swap the input.
+  // Sign-in page: the tabs swap the explanation (v3), or the input (older page).
   await open(page, '/login.html');
   await page.getByRole('tab', { name: /Email/ }).click().catch(async () => page.getByText('Email address', { exact: true }).click());
-  await expect(page.locator('input[type=email]')).toBeVisible();
+  if (await page.locator('#p-email').count()) {
+    await expect(page.locator('#p-email')).toBeVisible();
+    await expect(page.locator('#p-pin')).toBeHidden();
+  } else {
+    await expect(page.locator('input[type=email]')).toBeVisible();
+  }
 });
