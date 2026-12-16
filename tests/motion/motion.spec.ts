@@ -224,7 +224,9 @@ test.describe('normal motion', () => {
     }
     record('infinite-animations', report);
     // Gentle decorative loops from the design: hero cards, floating badges, tilted cards, logo marquee.
-    const ALLOWED = [/^hover-float on machine/, /^bob on float/, /^khBob on kh-card/, /^kiroFloat on (deco )?float/, /^kiroBob on tilt/, /^kiroMarquee on kiro-marquee/, /^pdot/, /^pslide/];
+    const ALLOWED = [/^hover-float on machine/, /^bob on float/, /^khBob on kh-card/, /^kiroFloat on (deco )?float/, /^kiroBob on tilt/, /^kiroMarquee on kiro-marquee/, /^pdot/, /^pslide/,
+      // Home's receipt printer prints, holds, tears off and prints again (owner request 15 Dec 2026). Still for reduced motion.
+      /^paper-loop on paper/, /^led on printer-led/];
     const unexpected = Object.entries(report).flatMap(([pg, list]) => list.filter((a) => !ALLOWED.some((r) => r.test(a))).map((a) => `${pg}: ${a}`));
     expect(unexpected, 'endless animations that are not on the allow-list').toEqual([]);
   });
