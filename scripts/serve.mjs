@@ -1,8 +1,9 @@
-// Serves kiro-web's web/site plus kiro-pos's app at /app/, exactly like Netlify does for this site (plain files, /dir/ -> /dir/index.html,
+// Serves kiro-web's web/site plus kiro-pos's app at /app/, like Netlify does for this site (files compressed for browsers that accept it, /dir/ -> /dir/index.html,
 // and the /kkc/* -> /lux/* redirect from netlify.toml). Used by the browser tests; no dependencies.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { WEB_SITE, POS_APP } from './workspace.mjs';
 
 const root = WEB_SITE;
@@ -22,7 +23,15 @@ http.createServer((req, res) => {
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    const type = TYPES[path.extname(file)] || 'application/octet-stream';
+    // Netlify sends text files compressed (gzip or Brotli) to every browser that accepts it, so the tests measure
+    // the same bytes a visitor downloads (16 Dec 2026: page-weight budget is about transfer size, as on the live site).
+    const text = /^(text\/|application\/json|image\/svg)/.test(type);
+    if (text && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
+      return res.end(zlib.gzipSync(data, { level: 6 }));
+    }
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
     res.end(data);
   });
 }).listen(port, () => console.log(`KIRO site on http://localhost:${port}`));
