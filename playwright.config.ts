@@ -29,6 +29,10 @@ export default defineConfig({
   ],
   use: {
     baseURL,
+    // The website asks first-time visitors which country they are in (kiro-web, 17 Dec 2026). Every suite starts as a
+    // visitor from India who has already answered, so pages look as they did before. The card itself is tested in
+    // tests/e2e/country-card.spec.ts with empty storage.
+    storageState: { cookies: [], origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: 'kiro-country', value: 'india' }] }] },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
