@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page } from '../fixtures';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PAGES, VIEWPORTS, open, setupPos } from '../helpers';

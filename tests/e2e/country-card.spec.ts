@@ -1,10 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 
 // First-visit country card and country words (kiro-web, 17 Dec 2026).
 test.describe('country card', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ countryAnswered: false });
 
-  test('first visit asks the country; Esc does not skip it; choosing opens that page', async ({ page }) => {
+  test('every new visit asks the country; Esc does not skip it; choosing opens that page', async ({ page, context }) => {
     await page.goto('/');
     const card = page.locator('.cpick');
     await expect(card).toBeVisible();
@@ -19,6 +19,11 @@ test.describe('country card', () => {
     await expect(page.locator('main')).toContainText('£229');
     await expect(page.locator('main')).toContainText('VAT');
     await expect(page.locator('main')).not.toContainText('₹9,999');
+    // a new visit (new tab) asks again, with the last choice highlighted
+    const again = await context.newPage();
+    await again.goto('/');
+    await expect(again.locator('.cpick')).toBeVisible();
+    await expect(again.locator('[data-cpick-slug=uk]')).toBeFocused();
   });
 
   test('Others closes the card and shows US dollar prices', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 import { open, watchPage } from '../helpers';
 
 // KIRO LUX shop (web/site/lux). Orders go out through WhatsApp; window.open is stubbed so no

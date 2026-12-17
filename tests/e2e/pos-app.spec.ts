@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page } from '../fixtures';
 import { setupPos, signInPos, watchPage, rupees, POS_V2 } from '../helpers';
 
 // KIRO POS app (web/site/app). Each test gets a fresh browser profile, so its IndexedDB data is

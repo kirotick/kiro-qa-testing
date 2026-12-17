@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 import { PAGES, open, watchPage } from '../helpers';
 
 // Every published screen: loads, is not blank, has no console errors or failed requests,
