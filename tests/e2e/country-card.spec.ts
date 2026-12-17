@@ -4,7 +4,7 @@ import { test, expect } from '../fixtures';
 test.describe('country card', () => {
   test.use({ countryAnswered: false });
 
-  test('every new visit asks the country; Esc does not skip it; choosing opens that page', async ({ page, context }) => {
+  test('every new visit asks the country; Esc does not skip it; choosing keeps the home page in that country's money', async ({ page, context }) => {
     await page.goto('/');
     const card = page.locator('.cpick');
     await expect(card).toBeVisible();
@@ -13,7 +13,8 @@ test.describe('country card', () => {
     await page.keyboard.press('Escape');
     await expect(card).toBeVisible();
     await page.locator('[data-cpick-slug=uk]').click();
-    await expect(page).toHaveURL(/uk\.html$/);
+    await expect(page).toHaveURL(/\/(index\.html)?$/);            // stays on the home page, at the top
+    await expect(page.locator('.lh-print')).toContainText('£');
     await page.goto('/pricing.html');
     await expect(page.locator('.cpick')).toBeHidden();
     await expect(page.locator('main')).toContainText('£229');
