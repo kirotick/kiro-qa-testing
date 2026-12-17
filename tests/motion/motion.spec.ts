@@ -277,6 +277,7 @@ for (const zoom of [1.25, 1, 0.8, 0.67]) {
   test(`zoom ${Math.round(zoom * 100)}%: hero cards scale with the heading`, async ({ browser }) => {
     test.skip(HOME_V3, 'the v3 home page has no photo cards');
     const ctx = await browser.newContext({ viewport: { width: Math.round(1536 / zoom), height: Math.round(730 / zoom) } });
+    await ctx.addInitScript(() => { try { window.sessionStorage.setItem('kiro-country', 'india'); } catch { /* no storage */ } });   // country already answered (see fixtures.ts)
     const page = await ctx.newPage();
     await open(page, '/');
     const r = await page.evaluate(() => {
