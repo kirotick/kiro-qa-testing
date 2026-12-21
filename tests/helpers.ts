@@ -90,9 +90,9 @@ export async function setupPos(page: Page, name = 'QA Test Cafe') {
     await page.goto('/app/');
     await page.locator('[data-act="welcomeNew"]').click();
     const next = () => page.locator('#su-next').click();
-    if (await page.locator('#setup-name').count() === 0) { await next(); await next(); } // country, type
+    for (let i = 0; i < 3 && !(await page.locator('#setup-name').isVisible()); i++) await next(); // country, type (all steps are in the page; only one shows)
     await page.locator('#setup-name').fill(name); await next();
-    if (await page.locator('#setup-owner').count()) {
+    if (await page.locator('#setup-owner').isVisible()) {
       await page.locator('#setup-owner').fill('QA Owner');
       await page.locator('#setup-mobile').fill('9876543210');
       await page.locator('#setup-pw').fill('qaTest2580x');
