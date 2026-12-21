@@ -106,7 +106,8 @@ export async function setupPos(page: Page, name = 'QA Test Cafe') {
     const s2 = page.locator('#setup-sample');
     if (!(await s2.isChecked())) await page.locator('label:has(#setup-sample)').click();
     await page.locator('#su-next').click(); // Start billing
-    await page.waitForFunction(() => { const S = (window as any).__kiro?.S; return !!S?.settings; });
+    // Sign-up finishes after the PIN is hashed (takes a moment): wait until the app has moved on to the questions or Home.
+    await page.waitForFunction(() => { const K = (window as any).__kiro; return !!K && (K.UI.screen === 'onboard' || K.UI.screen === 'home'); }, null, { timeout: 30_000 });
     await page.evaluate(() => { const K = (window as any).__kiro, ob = K.S.settings.onboard; if (ob && ob.required && !ob.finished) { ob.finished = true; K.go('home'); } });
     await expect(page.getByText('Today’s sales').first()).toBeVisible();
     return;
