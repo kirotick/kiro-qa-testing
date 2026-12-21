@@ -181,6 +181,9 @@ test.describe('normal motion', () => {
   });
 
   test('POS app: sheets open usable mid-animation, toasts appear and go away', async ({ page }) => {
+    // POS v3.1+ picks the layout by device, not window size: this desktop browser would get the computer layout.
+    // This check is about the phone screens, so it asks for the phone layout the way a person can in Settings.
+    await page.addInitScript(() => { try { localStorage.setItem('kiro-layout', 'phone'); } catch { /* private mode */ } });
     await page.setViewportSize({ width: 390, height: 844 });
     if (POS_V2) {
       await setupPos(page, 'QA Motion Cafe');
