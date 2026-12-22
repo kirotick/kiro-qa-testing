@@ -24,7 +24,8 @@ test.describe('country card', () => {
     const again = await context.newPage();
     await again.goto('/');
     await expect(again.locator('.cpick')).toBeVisible();
-    await expect(again.locator('[data-cpick-slug=uk]')).toBeFocused();
+    // The last choice gets a "Last time" mark; the card itself takes focus so no flag looks pre-selected (website, 18 Dec).
+    await expect(again.locator('[data-cpick-slug=uk]')).toHaveClass(/is-last/);
   });
 
   test('Others closes the card and shows US dollar prices', async ({ page }) => {
