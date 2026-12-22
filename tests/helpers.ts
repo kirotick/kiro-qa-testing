@@ -90,7 +90,14 @@ export async function setupPos(page: Page, name = 'QA Test Cafe') {
       // kiro-pos v3.1+: sign-up in 5 steps (country, type, name, owner login, last few things), then the shop setup
       // questions, which are required. The questions have their own tests in kiro-pos; here they are marked done
       // so these tests start on Home like a shop that finished setup.
-      const next = () => page.locator('#su-next').click();
+      // Move one step at a time and wait until the app has really moved (steps slide in with motion on).
+      const step = () => page.evaluate(() => Number((window as any).__kiro?.UI?.suStep ?? -1));
+      const next = async () => {
+        const s0 = await step();
+        await page.locator('#su-next').click();
+        await page.waitForFunction((s) => Number((window as any).__kiro?.UI?.suStep ?? -1) !== s, s0, { timeout: 5_000 }).catch(() => { /* last step: the app leaves sign-up instead */ });
+        await page.waitForTimeout(150);
+      };
       for (let i = 0; i < 3 && !(await page.locator('#setup-name').isVisible()); i++) await next(); // all steps are in the page; only one shows
       await page.locator('#setup-name').fill(name); await next();
       await page.locator('#setup-owner').fill('QA Owner');
@@ -101,7 +108,13 @@ export async function setupPos(page: Page, name = 'QA Test Cafe') {
       if (!(await page.locator('#setup-sample').isChecked())) await page.locator('label:has(#setup-sample)').click();
       await next(); // Start billing
       // Sign-up finishes after the PIN is hashed (takes a moment): wait until the app has moved on.
-      await page.waitForFunction(() => { const K = (window as any).__kiro; return !!K && (K.UI.screen === 'onboard' || K.UI.screen === 'home'); }, null, { timeout: 30_000 });
+      try {
+        await page.waitForFunction(() => { const K = (window as any).__kiro; return !!K && (K.UI.screen === 'onboard' || K.UI.screen === 'home'); }, null, { timeout: 30_000 });
+      } catch {
+        // Say why, instead of only "timeout": which screen and step it stayed on, and the message it showed.
+        const info = await page.evaluate(() => { const K = (window as any).__kiro; return { screen: K?.UI?.screen, step: K?.UI?.suStep, error: (document.getElementById('su-err')?.textContent || '').trim(), fieldErrors: Array.from(document.querySelectorAll('.err')).map((e) => (e.textContent || '').trim()).filter(Boolean) }; });
+        throw new Error('Sign-up did not finish: ' + JSON.stringify(info));
+      }
       await page.evaluate(() => { const K = (window as any).__kiro, ob = K.S.settings.onboard; if (ob && ob.required && !ob.finished) { ob.finished = true; K.go('home'); } });
       await expect(page.getByText('Today’s sales').first()).toBeVisible();
       return;
