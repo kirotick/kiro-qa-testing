@@ -87,11 +87,12 @@ test('website forms and filters: contact validation, blog filter, FAQ, login tab
 
   // Blog: category filter changes the list and marks the pressed button.
   await open(page, '/blog.html');
-  const all = await page.locator('article').count();
+  // Count only the posts on screen: the filter hides the others.
+  const all = await page.locator('article:visible').count();
   const cat = page.getByRole('button', { name: 'GST and bills' });
   await cat.click();
   await expect(cat).toHaveAttribute('aria-pressed', 'true');
-  const filtered = await page.locator('article').count();
+  const filtered = await page.locator('article:visible').count();
   expect(filtered).toBeGreaterThan(0);
   expect(filtered).toBeLessThan(all);
 

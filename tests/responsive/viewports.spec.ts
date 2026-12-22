@@ -76,8 +76,16 @@ for (const v of VIEWPORTS) {
     test('Home hero cards: same size, inside the screen', async ({ page }) => {
       await open(page, '/');
       const cards = await page.$$eval('#kiro-hero-cards .kh-card', (cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), l: r.left, r: r.right }; }));
-      expect(new Set(cards.map((c) => `${c.w}x${c.h}`)).size).toBe(1);
-      for (const c of cards) { expect(c.l).toBeGreaterThanOrEqual(0); expect(c.r).toBeLessThanOrEqual(v.w); }
+      if (cards.length) {
+        expect(new Set(cards.map((c) => `${c.w}x${c.h}`)).size).toBe(1);
+        for (const c of cards) { expect(c.l).toBeGreaterThanOrEqual(0); expect(c.r).toBeLessThanOrEqual(v.w); }
+        return;
+      }
+      // Website v3 (16 Dec 2026): the hero cards became a bill printer. It must sit fully inside the screen.
+      const pr = await page.locator('.lh-print').boundingBox();
+      expect(pr, 'Home shows the bill printer').not.toBeNull();
+      expect(pr!.x).toBeGreaterThanOrEqual(0);
+      expect(pr!.x + pr!.width).toBeLessThanOrEqual(v.w + 1);
     });
   });
 }

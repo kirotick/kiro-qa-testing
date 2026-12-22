@@ -86,6 +86,27 @@ export async function setupPos(page: Page, name = 'QA Test Cafe') {
   if (POS_V2) {
     await page.goto('/app/');
     await page.locator('[data-act="welcomeNew"]').click();
+    if (await page.locator('#su-next').count()) {
+      // kiro-pos v3.1+: sign-up in 5 steps (country, type, name, owner login, last few things), then the shop setup
+      // questions, which are required. The questions have their own tests in kiro-pos; here they are marked done
+      // so these tests start on Home like a shop that finished setup.
+      const next = () => page.locator('#su-next').click();
+      for (let i = 0; i < 3 && !(await page.locator('#setup-name').isVisible()); i++) await next(); // all steps are in the page; only one shows
+      await page.locator('#setup-name').fill(name); await next();
+      await page.locator('#setup-owner').fill('QA Owner');
+      await page.locator('#setup-mobile').fill('9876543210');
+      await page.locator('#setup-pw').fill('qaTest2580x');
+      await page.locator('#setup-pin').fill(POS_PIN);
+      await next();
+      if (!(await page.locator('#setup-sample').isChecked())) await page.locator('label:has(#setup-sample)').click();
+      await next(); // Start billing
+      // Sign-up finishes after the PIN is hashed (takes a moment): wait until the app has moved on.
+      await page.waitForFunction(() => { const K = (window as any).__kiro; return !!K && (K.UI.screen === 'onboard' || K.UI.screen === 'home'); }, null, { timeout: 30_000 });
+      await page.evaluate(() => { const K = (window as any).__kiro, ob = K.S.settings.onboard; if (ob && ob.required && !ob.finished) { ob.finished = true; K.go('home'); } });
+      await expect(page.getByText('Today’s sales').first()).toBeVisible();
+      return;
+    }
+    // kiro-pos v3.0.x: one page
     await page.getByLabel('Business name').fill(name);
     await page.getByLabel('Your name').fill('QA Owner');
     await page.getByLabel('Owner PIN', { exact: true }).fill(POS_PIN);
@@ -107,8 +128,10 @@ export async function setupPos(page: Page, name = 'QA Test Cafe') {
 /** v2: after a reload the owner signs in again with their own PIN. */
 export async function signInPos(page: Page) {
   await page.getByRole('button', { name: 'QA Owner' }).first().click();
-  await page.locator('#sp-pin').fill(POS_PIN);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  // Computers and tablets: the PIN box is inside the sign-in card (v3.1); phones: the PIN sheet.
+  const box = page.locator('.ks-pinbox #sp-pin');
+  if (await box.count()) { await box.fill(POS_PIN); await page.locator('.ks-pinbox button[type=submit]').click(); }
+  else { await page.locator('#sp-pin').fill(POS_PIN); await page.getByRole('button', { name: 'Sign in' }).click(); } // phones and v3.0.x
   await expect(page.getByText('Today’s sales').first()).toBeVisible();
 }
 

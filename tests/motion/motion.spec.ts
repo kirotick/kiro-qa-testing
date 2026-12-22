@@ -181,6 +181,9 @@ test.describe('normal motion', () => {
   });
 
   test('POS app: sheets open usable mid-animation, toasts appear and go away', async ({ page }) => {
+    // POS v3.1+ picks the layout by device, not window size: this desktop browser would get the computer layout.
+    // This check is about the phone screens, so it asks for the phone layout the way a person can in Settings.
+    await page.addInitScript(() => { try { localStorage.setItem('kiro-layout', 'phone'); } catch { /* private mode */ } });
     await page.setViewportSize({ width: 390, height: 844 });
     if (POS_V2) {
       await setupPos(page, 'QA Motion Cafe');
@@ -224,7 +227,9 @@ test.describe('normal motion', () => {
     }
     record('infinite-animations', report);
     // Gentle decorative loops from the design: hero cards, floating badges, tilted cards, logo marquee.
-    const ALLOWED = [/^hover-float on machine/, /^bob on float/, /^khBob on kh-card/, /^kiroFloat on (deco )?float/, /^kiroBob on tilt/, /^kiroMarquee on kiro-marquee/, /^pdot/, /^pslide/];
+    const ALLOWED = [/^hover-float on machine/, /^bob on float/, /^khBob on kh-card/, /^kiroFloat on (deco )?float/, /^kiroBob on tilt/, /^kiroMarquee on kiro-marquee/, /^pdot/, /^pslide/,
+      // Home's receipt printer prints, holds, tears off and prints again (owner request 15 Dec 2026). Still for reduced motion.
+      /^paper-(loop|smooth|four) on paper/, /^led(-smooth|-four)? on printer-led/];
     const unexpected = Object.entries(report).flatMap(([pg, list]) => list.filter((a) => !ALLOWED.some((r) => r.test(a))).map((a) => `${pg}: ${a}`));
     expect(unexpected, 'endless animations that are not on the allow-list').toEqual([]);
   });

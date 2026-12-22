@@ -163,8 +163,16 @@ test.describe('POS v2.x', () => {
     const w = watchPage(page);
     await page.goto('/app/');
     await page.locator('[data-act="welcomeNew"]').click();
-    await page.getByRole('button', { name: 'Start billing' }).click();
-    await expect(page.locator('#setup-name-err')).toContainText('Type your shop name');
+    // v3.1: the name is step 3 of sign-up; Next with an empty name stays there with a plain message.
+    if (await page.locator('#su-next').count()) {
+      const errText = () => page.evaluate(() => (document.getElementById('su-err')?.textContent || '').trim());
+      for (let i = 0; i < 3 && !(await errText()); i++) await page.locator('#su-next').click();
+      await expect(page.locator('#su-err')).toContainText('Type your business name');
+      await expect(page.locator('#setup-name')).toBeVisible();
+    } else { // v3.0.x one-page sign-up
+      await page.getByRole('button', { name: 'Start billing' }).click();
+      await expect(page.locator('#setup-name-err')).toContainText('Type your shop name');
+    }
     await expect(page.getByText('Today’s sales')).toHaveCount(0); // still on setup
     await setupPos(page);
     for (const label of ['Home', 'Tables', 'Orders', 'Bills', 'Settings', 'New bill']) await expect(page.getByRole('button', { name: label }).first()).toBeVisible();
