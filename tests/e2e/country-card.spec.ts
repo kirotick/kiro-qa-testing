@@ -4,7 +4,7 @@ import { test, expect } from '../fixtures';
 test.describe('country card', () => {
   test.use({ countryAnswered: false });
 
-  test('every new visit asks the country; Esc does not skip it; choosing keeps the home page in that country's money', async ({ page, context }) => {
+  test('every new visit asks the country; Esc does not skip it; choosing keeps the home page in that country’s money', async ({ page, context }) => {
     await page.goto('/');
     const card = page.locator('.cpick');
     await expect(card).toBeVisible();
