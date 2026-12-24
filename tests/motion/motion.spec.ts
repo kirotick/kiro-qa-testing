@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page } from '../fixtures';
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, PAGES, POS_V2, HOME_V3, setupPos } from '../helpers';
@@ -176,8 +176,8 @@ test.describe('normal motion', () => {
       return fixed ? fixed.id || fixed.className : '';
     });
     expect(cover, 'nothing fixed covers the middle of the page').toBe('');
-    await page.locator('a:visible').filter({ hasText: HOME_V3 ? /^(Start now|Try free for 3 days)$/ : /^Start free for 14 days$/ }).first().click(); // usable while things animate
-    await expect(page).toHaveURL(/\/app\/$/);
+    await page.locator('a:visible').filter({ hasText: HOME_V3 ? /^(Start now|Try free for 3 days|Request a demo)$/ : /^Start free for 14 days$/ }).first().click(); // usable while things animate
+    await expect(page).toHaveURL(/\/app\/$|contact\.html#demo$/);   // "Request a demo" since 24 Dec 2026
   });
 
   test('POS app: sheets open usable mid-animation, toasts appear and go away', async ({ page }) => {
@@ -282,6 +282,7 @@ for (const zoom of [1.25, 1, 0.8, 0.67]) {
   test(`zoom ${Math.round(zoom * 100)}%: hero cards scale with the heading`, async ({ browser }) => {
     test.skip(HOME_V3, 'the v3 home page has no photo cards');
     const ctx = await browser.newContext({ viewport: { width: Math.round(1536 / zoom), height: Math.round(730 / zoom) } });
+    await ctx.addInitScript(() => { try { window.sessionStorage.setItem('kiro-country', 'india'); } catch { /* no storage */ } });   // country already answered (see fixtures.ts)
     const page = await ctx.newPage();
     await open(page, '/');
     const r = await page.evaluate(() => {

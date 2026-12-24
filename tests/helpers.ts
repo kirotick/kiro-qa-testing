@@ -81,16 +81,35 @@ export async function open(page: Page, path: string) {
   });
 }
 
+/** kiro-pos v3.2+: only a device linked as an owner by a KIRO QR may set up a shop (owner decision 24 Dec 2026).
+ *  The QR sign-in has its own tests (kiro-pos source/tests/qr_join and tests/e2e/qr-join.spec.ts); everywhere else
+ *  the test device starts already linked, the way a scanned owner's phone is. */
+export const POS_QR_JOIN = (() => { try { return fs.readFileSync(path.join(POS_DIR, 'index.html'), 'utf8').includes("'kiro-link'"); } catch { return false; } })();
+export async function linkAsOwner(page: Page) {
+  if (!POS_QR_JOIN) return;
+  await page.addInitScript(() => {
+    try { localStorage.setItem('kiro-link', JSON.stringify({ shopNo: 'KR-IN-00999', companyId: 'qa', role: 'owner', name: 'QA Owner', shopName: '', country: 'IN', type: '', at: new Date().toISOString() })); } catch { /* private mode */ }
+  });
+}
+
 /** Fresh POS app with an owner set up and the sample menu. Data lives in this browser context only. */
 export async function setupPos(page: Page, name = 'QA Test Cafe') {
   if (POS_V2) {
+    await linkAsOwner(page);
     await page.goto('/app/');
     await page.locator('[data-act="welcomeNew"]').click();
     if (await page.locator('#su-next').count()) {
       // kiro-pos v3.1+: sign-up in 5 steps (country, type, name, owner login, last few things), then the shop setup
       // questions, which are required. The questions have their own tests in kiro-pos; here they are marked done
       // so these tests start on Home like a shop that finished setup.
-      const next = () => page.locator('#su-next').click();
+      // Move one step at a time and wait until the app has really moved (steps slide in with motion on).
+      const step = () => page.evaluate(() => Number((window as any).__kiro?.UI?.suStep ?? -1));
+      const next = async () => {
+        const s0 = await step();
+        await page.locator('#su-next').click();
+        await page.waitForFunction((s) => Number((window as any).__kiro?.UI?.suStep ?? -1) !== s, s0, { timeout: 5_000 }).catch(() => { /* last step: the app leaves sign-up instead */ });
+        await page.waitForTimeout(150);
+      };
       for (let i = 0; i < 3 && !(await page.locator('#setup-name').isVisible()); i++) await next(); // all steps are in the page; only one shows
       await page.locator('#setup-name').fill(name); await next();
       await page.locator('#setup-owner').fill('QA Owner');
@@ -101,7 +120,13 @@ export async function setupPos(page: Page, name = 'QA Test Cafe') {
       if (!(await page.locator('#setup-sample').isChecked())) await page.locator('label:has(#setup-sample)').click();
       await next(); // Start billing
       // Sign-up finishes after the PIN is hashed (takes a moment): wait until the app has moved on.
-      await page.waitForFunction(() => { const K = (window as any).__kiro; return !!K && (K.UI.screen === 'onboard' || K.UI.screen === 'home'); }, null, { timeout: 30_000 });
+      try {
+        await page.waitForFunction(() => { const K = (window as any).__kiro; return !!K && (K.UI.screen === 'onboard' || K.UI.screen === 'home'); }, null, { timeout: 30_000 });
+      } catch {
+        // Say why, instead of only "timeout": which screen and step it stayed on, and the message it showed.
+        const info = await page.evaluate(() => { const K = (window as any).__kiro; return { screen: K?.UI?.screen, step: K?.UI?.suStep, error: (document.getElementById('su-err')?.textContent || '').trim(), fieldErrors: Array.from(document.querySelectorAll('.err')).map((e) => (e.textContent || '').trim()).filter(Boolean) }; });
+        throw new Error('Sign-up did not finish: ' + JSON.stringify(info));
+      }
       await page.evaluate(() => { const K = (window as any).__kiro, ob = K.S.settings.onboard; if (ob && ob.required && !ob.finished) { ob.finished = true; K.go('home'); } });
       await expect(page.getByText('Today’s sales').first()).toBeVisible();
       return;

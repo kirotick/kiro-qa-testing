@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 import { PAGES, open } from '../helpers';
 
 // Screenshot regression: each screen at phone, tablet and laptop size is compared with an approved

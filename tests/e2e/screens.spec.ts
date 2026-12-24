@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 import { PAGES, open, watchPage } from '../helpers';
 
 // Every published screen: loads, is not blank, has no console errors or failed requests,
@@ -52,10 +52,18 @@ test('main navigation reaches every website page, back and forward work', async 
   await expect(tab).toHaveURL(/\/lux\/$/);
 });
 
-test('Log in and Start free trial open the POS app', async ({ page }) => {
+test('Log in opens the POS app; Request a demo opens the demo form', async ({ page }) => {
   await open(page, '/');
-  await page.locator('header').getByRole('link', { name: 'Start free trial' }).first().click();
-  await expect(page).toHaveURL(/\/app\/$/);
+  // 24 Dec 2026: only KIRO creates shops, so the header's "Start free trial" became "Request a demo" (contact form).
+  const demo = page.locator('header').getByRole('link', { name: 'Request a demo' });
+  if (await demo.count()) {
+    await demo.first().click();
+    await expect(page).toHaveURL(/contact\.html#demo$/);
+    await expect(page.getByRole('heading', { name: 'Request a demo' })).toBeVisible();
+  } else {
+    await page.locator('header').getByRole('link', { name: 'Start free trial' }).first().click();
+    await expect(page).toHaveURL(/\/app\/$/);
+  }
   await open(page, '/pricing.html');
   await page.getByRole('link', { name: 'Log in', exact: true }).first().click();
   await expect(page).toHaveURL(/\/app\/$/);

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../fixtures';
 import { setupPos } from '../helpers';
 
 // Safe, local security checks: typed-in text must never run as code. Header checks run only
