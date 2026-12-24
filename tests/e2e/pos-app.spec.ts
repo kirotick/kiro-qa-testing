@@ -1,5 +1,5 @@
 import { test, expect, Page } from '../fixtures';
-import { setupPos, signInPos, watchPage, rupees, POS_V2 } from '../helpers';
+import { setupPos, signInPos, watchPage, rupees, POS_V2, linkAsOwner } from '../helpers';
 
 // KIRO POS app (web/site/app). Each test gets a fresh browser profile, so its IndexedDB data is
 // isolated test data and never real shop data.
@@ -14,6 +14,7 @@ test.describe('POS v1.x', () => {
 
   test('setup: business name is required, sample menu loads', async ({ page }) => {
     const w = watchPage(page);
+    await linkAsOwner(page);
     await page.goto('/app/');
     await page.getByRole('button', { name: 'Start billing' }).click();
     await expect(page.getByText('Today’s sales')).toHaveCount(0); // still on setup
@@ -161,6 +162,7 @@ test.describe('POS v2.x', () => {
 
   test('setup: business name is required, sample menu loads', async ({ page }) => {
     const w = watchPage(page);
+    await linkAsOwner(page);
     await page.goto('/app/');
     await page.locator('[data-act="welcomeNew"]').click();
     // v3.1: the name is step 3 of sign-up; Next with an empty name stays there with a plain message.

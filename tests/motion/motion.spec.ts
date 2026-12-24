@@ -176,8 +176,8 @@ test.describe('normal motion', () => {
       return fixed ? fixed.id || fixed.className : '';
     });
     expect(cover, 'nothing fixed covers the middle of the page').toBe('');
-    await page.locator('a:visible').filter({ hasText: HOME_V3 ? /^(Start now|Try free for 3 days)$/ : /^Start free for 14 days$/ }).first().click(); // usable while things animate
-    await expect(page).toHaveURL(/\/app\/$/);
+    await page.locator('a:visible').filter({ hasText: HOME_V3 ? /^(Start now|Try free for 3 days|Request a demo)$/ : /^Start free for 14 days$/ }).first().click(); // usable while things animate
+    await expect(page).toHaveURL(/\/app\/$|contact\.html#demo$/);   // "Request a demo" since 24 Dec 2026
   });
 
   test('POS app: sheets open usable mid-animation, toasts appear and go away', async ({ page }) => {
