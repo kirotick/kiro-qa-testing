@@ -157,7 +157,7 @@ test.describe('POS v2.x', () => {
   }
   // A new bill is takeaway; the sample shop sends orders to the kitchen, so the one button is "KOT & Collect".
   const collect = (page: Page) => page.locator('[data-act="kotCollect"]:visible').first().click();
-  // Test-only: Close day is part of the Pro plan; plans are checked on the device in v2.0.0.
+  // Test-only: sets the plan code the app expects (one plan with everything since 26 Dec 2026).
   const usePro = (page: Page) => page.evaluate(() => { (window as any).__kiro.S.settings.plan = { code: 'pro', since: new Date().toISOString() }; });
 
   test('setup: business name is required, sample menu loads', async ({ page }) => {
