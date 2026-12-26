@@ -17,9 +17,9 @@ test.describe('country card', () => {
     await expect(page.locator('.lh-print')).toContainText('£');
     await page.goto('/pricing.html');
     await expect(page.locator('.cpick')).toBeHidden();
-    await expect(page.locator('main')).toContainText('£269');
+    await expect(page.locator('main')).toContainText(/£\d{3}/);          // a pound price (the amount is set in kiro-web data)
     await expect(page.locator('main')).toContainText('VAT');
-    await expect(page.locator('main')).not.toContainText('₹14,999');
+    await expect(page.locator('main')).not.toContainText('₹');
     // a new visit (new tab) asks again, with the last choice highlighted
     const again = await context.newPage();
     await again.goto('/');
@@ -33,13 +33,14 @@ test.describe('country card', () => {
     await page.locator('.cpick-other').click();
     await expect(page.locator('.cpick')).toBeHidden();
     await page.goto('/pricing.html');
-    await expect(page.locator('main')).toContainText('$369');
+    await expect(page.locator('main')).toContainText(/\$\d{3}/);
+    await expect(page.locator('main')).not.toContainText('₹');
   });
 
   test('landing on a country page counts as choosing it', async ({ page }) => {
     await page.goto('/india.html');
     await expect(page.locator('.cpick')).toBeHidden();
     await page.goto('/pricing.html');
-    await expect(page.locator('main')).toContainText('₹14,999');
+    await expect(page.locator('main')).toContainText(/₹\d{1,2},\d{3}/);
   });
 });
