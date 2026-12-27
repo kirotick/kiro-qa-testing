@@ -30,6 +30,11 @@ async function layoutProblems(page: Page, w: number) {
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
       const [a, ra] = boxes[i], [b, rb] = boxes[j];
       if (a.contains(b) || b.contains(a)) continue;
+      // A button placed inside a text box on purpose (show password, clear): same parent, and the box keeps empty
+      // room on its right for it (padding at least the button's width), so it never covers what is typed.
+      const inBox = (box: Element, btn: Element, rb2: DOMRect) => box.tagName === 'INPUT' && btn.tagName === 'BUTTON' && box.parentElement === btn.parentElement
+        && parseFloat(getComputedStyle(box).paddingRight) >= rb2.width;
+      if (inBox(a, b, boxes[j][1]) || inBox(b, a, boxes[i][1])) continue;
       const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (ox > 6 && oy > 6) {
         const fixed = (e: Element) => { for (let n: Element | null = e; n; n = n.parentElement) if (['fixed', 'sticky'].includes(getComputedStyle(n).position)) return true; return false; };
