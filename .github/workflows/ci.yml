@@ -31,7 +31,7 @@ jobs:
         id: pair
         run: |
           b="${{ github.head_ref || github.ref_name }}"
-          for r in kiro-web; do
+          for r in kiro-web kiro-pos; do
             if git ls-remote --exit-code --heads "https://github.com/kirotick/$r.git" "$b" >/dev/null 2>&1; then echo "${r//-/_}=$b" >> "$GITHUB_OUTPUT"; else echo "${r//-/_}=main" >> "$GITHUB_OUTPUT"; fi
           done
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -43,6 +43,7 @@ jobs:
         with:
           repository: kirotick/kiro-pos
           path: ws/kiro-pos
+          ref: ${{ steps.pair.outputs.kiro_pos }}
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: kirotick/kiro-mobile
