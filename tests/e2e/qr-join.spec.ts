@@ -10,7 +10,7 @@ test.describe('Scan KIRO QR', () => {
   // opened with the phone's camera (the link below); the scan screen is no longer on the first screen.
   test('a new device sees only Sign in, and nothing opens setup without a login or QR', async ({ page }) => {
     await page.goto('/app/');
-    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Log into KIRO' })).toBeVisible();
     await expect(page.locator('form[data-submit="siLogin"]')).toHaveCount(1);
     await expect(page.locator('[data-act="welcomeNew"]')).toHaveCount(0);
     await expect(page.getByText('Create a new business')).toHaveCount(0);
