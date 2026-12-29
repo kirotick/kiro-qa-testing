@@ -152,6 +152,14 @@ export async function setupPos(page: Page, name = 'QA Test Cafe') {
 
 /** v2: after a reload the owner signs in again with their own PIN. */
 export async function signInPos(page: Page) {
+  // v3.13 (owner 29 Dec 2026): one passcode box, no list of names; the passcode says who it is.
+  const pass = page.locator('#ds-pin');
+  await expect(pass.or(page.getByRole('button', { name: 'QA Owner' }).first())).toBeVisible();
+  if (await pass.count()) {
+    await pass.fill(POS_PIN); await page.locator('form[data-submit=dsUnlock] button[type=submit]').click();
+    await expect(page.getByText('Today’s sales').first()).toBeVisible();
+    return;
+  }
   await page.getByRole('button', { name: 'QA Owner' }).first().click();
   // Computers and tablets: the PIN box is inside the sign-in card (v3.1); phones: the PIN sheet.
   const box = page.locator('.ks-pinbox #sp-pin');
