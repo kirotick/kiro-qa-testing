@@ -154,7 +154,10 @@ export async function setupPos(page: Page, name = 'QA Test Cafe') {
 export async function signInPos(page: Page) {
   // v3.13 (owner 29 Dec 2026): one passcode box, no list of names; the passcode says who it is.
   const pass = page.locator('#ds-pin');
-  await expect(pass.or(page.getByRole('button', { name: 'QA Owner' }).first())).toBeVisible();
+  // v3.15 (owner 30 Dec 2026): the device stays logged in, so after a reload the shop may already be open.
+  const home = page.getByText('Today’s sales').first();
+  await expect(pass.or(page.getByRole('button', { name: 'QA Owner' }).first()).or(home).first()).toBeVisible();
+  if (!(await pass.count()) && (await home.isVisible())) return;
   if (await pass.count()) {
     await pass.fill(POS_PIN); await page.locator('form[data-submit=dsUnlock] button[type=submit]').click();
     await expect(page.getByText('Today’s sales').first()).toBeVisible();
