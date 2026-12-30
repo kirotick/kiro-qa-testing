@@ -156,7 +156,7 @@ export async function signInPos(page: Page) {
   const pass = page.locator('#ds-pin');
   // v3.15 (owner 30 Dec 2026): the device stays logged in, so after a reload the shop may already be open.
   const home = page.getByText('Today’s sales').first();
-  await expect(pass.or(page.getByRole('button', { name: 'QA Owner' }).first()).or(home)).toBeVisible();
+  await expect(pass.or(page.getByRole('button', { name: 'QA Owner' }).first()).or(home).first()).toBeVisible();
   if (!(await pass.count()) && (await home.isVisible())) return;
   if (await pass.count()) {
     await pass.fill(POS_PIN); await page.locator('form[data-submit=dsUnlock] button[type=submit]').click();
